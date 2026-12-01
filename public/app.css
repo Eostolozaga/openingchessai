@@ -1825,7 +1825,9 @@ body:has(#app.oculto) .instalar { bottom: calc(10px + env(safe-area-inset-bottom
    El porcentaje es del propio SVG, que ocupa la casilla entera: 100 es
    una casilla. La casilla deja de recortar solo mientras viaja. */
 .casilla:has(> .pieza.llega) { overflow: visible; z-index: 4; }
-.pieza.llega { z-index: 2; animation: llega var(--t-pieza) var(--ease-out); }
+/* Por encima de las coordenadas (z-index 4): si no, la letra de la casilla
+   tapa la pieza mientras cruza su propia esquina. */
+.pieza.llega { z-index: 5; animation: llega var(--t-pieza) var(--ease-out); }
 @keyframes llega {
   from { transform: translate(calc(var(--dx) * 1%), calc(var(--dy) * 1%)); }
 }
@@ -1872,7 +1874,8 @@ body:has(#app.oculto) .instalar { bottom: calc(10px + env(safe-area-inset-bottom
   :root { --marco: 560px; }
   #app { max-width: var(--marco); margin-inline: auto; }
   nav.pestanas,
-  #visor, #pos, #ent, #bl, #libro, #exp, #an-repaso, #lin, #editor, #admin {
+  #visor, #pos, #ent, #bl, #libro, #exp, #an-repaso, #lin, #editor, #admin,
+  .promocion {
     left: max(0px, calc(50% - var(--marco) / 2));
     right: max(0px, calc(50% - var(--marco) / 2));
   }

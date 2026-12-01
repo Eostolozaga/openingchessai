@@ -760,7 +760,10 @@ function empezarLinea() {
     let m = null;
     try { m = ch.move(curso.T.san[camino[j]]); } catch { m = null; }
     if (!m) { camino = camino.slice(0, j); break; }
-    movs.push({ from: m.from, to: m.to }); fens.push(ch.fen());
+    // La jugada entera, no solo origen y destino: el repintado de la sesion
+    // es el que se ve, y sin before/after/flags la pieza no se desliza y la
+    // torre del enroque no viaja.
+    movs.push(m); fens.push(ch.fen());
   }
   Object.assign(S, {
     l, camino, fens, movs,

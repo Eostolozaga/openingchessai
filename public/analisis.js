@@ -1166,7 +1166,7 @@ function decirRep(html, cls = '') {
   m.className = 'ent-mensaje ' + cls;
   m.innerHTML = html;
   pulsarResultado(m, cls);
-};
+}
 
 function mostrarRep() {
   const f = rep.cola[rep.i];

@@ -13,7 +13,7 @@
  * no aqui: el cache del service worker es para ficheros, no para estado.
  */
 
-const VERSION = 'v63';
+const VERSION = 'v64';
 const CACHE = `openingchessai-${VERSION}`;
 const SHELL = [
   '/',
