@@ -31,7 +31,7 @@
    contaria para nada.
    =========================================================================== */
 
-import { $, api, escapar } from './comun.js';
+import { $, api, escapar, pulsarResultado } from './comun.js';
 /* El entrenador NO usa `fuentesDelRepertorio`, y es una decision:
    - Entrena TODOS tus cursos, esten o no marcados en el repertorio. Marcar un
      curso sirve para la sugerencia diaria y los cruces; para entrenarlo basta
@@ -191,6 +191,7 @@ const decir = (texto, clase = '') => {
   const e = $('#ent-mensaje');
   e.className = 'ent-mensaje ' + clase;
   e.innerHTML = texto;
+  pulsarResultado(e, clase);
 };
 
 function marcador() {

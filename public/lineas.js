@@ -59,7 +59,7 @@
    cruces hasta que el usuario abriera cada curso grande a mano.
    =========================================================================== */
 
-import { $, api, escapar } from './comun.js';
+import { $, api, escapar, pulsarResultado } from './comun.js';
 import { leerArbol, guardarArbol, leerVario, guardarVario } from './almacen.js';
 import { crearTablero } from './tablero.js';
 import { fuentesDeCursos, listaCursos, cursosSinArbol, AUTO_MAX } from './mapacursos.js';
@@ -931,6 +931,7 @@ const decir = (html, clase = '') => {
   const e = $('#lin-mensaje');
   e.className = 'ent-mensaje ' + clase;
   e.innerHTML = html;
+  pulsarResultado(e, clase);
 };
 
 function pintarSesion(sinMensaje = false) {

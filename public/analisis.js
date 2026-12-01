@@ -23,7 +23,7 @@
    es instantáneo y no gasta la cuota de Lichess.
    =========================================================================== */
 
-import { $, api, escapar, fuentesDelRepertorio, claveFecha, fechaCorta } from './comun.js';
+import { $, api, escapar, fuentesDelRepertorio, claveFecha, fechaCorta, pulsarResultado } from './comun.js';
 import { bajarPartidasLichess, partidasFide, partidasDePgn } from './partidas.js';
 import { bajarPartidasChesscom } from './chesscom.js';
 import { etiquetaSalida } from './teoria.js';
@@ -1165,7 +1165,8 @@ function decirRep(html, cls = '') {
   const m = $('#anr-mensaje');
   m.className = 'ent-mensaje ' + cls;
   m.innerHTML = html;
-}
+  pulsarResultado(m, cls);
+};
 
 function mostrarRep() {
   const f = rep.cola[rep.i];

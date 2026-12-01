@@ -8,9 +8,12 @@
    mismo tablero garantiza que un dia se arregle un fallo en una y no en las
    otras.
 
-   Se repinta entero en cada jugada. Podria animarse moviendo el nodo de la
-   pieza, pero son 64 divs: reconstruirlos cuesta menos de un milisegundo y
-   evita toda una clase de errores de estado desincronizado.
+   Se repinta entero en cada jugada. Mover el nodo de la pieza de una casilla
+   a otra ahorraria el repintado, pero son 64 divs: reconstruirlos cuesta menos
+   de un milisegundo y evita toda una clase de errores de estado desincronizado.
+   El deslizamiento es solo CSS: la pieza del destino nace ya en su casilla y
+   una transformacion la trae desde la de origen. Si el navegador pide menos
+   movimiento, la regla de la hoja la anula y la pieza aparece puesta.
    =========================================================================== */
 
 import { insertarPiezas, svgPieza } from './piezas.js';
@@ -29,14 +32,24 @@ export function crearTablero(contenedor, { Chess, alJugar = null, alIlegal = nul
   let pista = null;          // {from, to} de la pista del entrenador
   let dibujo = null;         // {flechas:[{c,de,a}], marcas:[{c,sq}]} del curso
   let vista = null;          // FEN que se ENSEÑA en vez del real (repaso a ciegas)
+  let pintado = null;        // FEN visual de la ultima pintura
+  let animarAhora = false;   // el repintado de una jugada hacia adelante
+  let recienJugado = false;  // jugar() y el mostrar() sincrono que lo sigue
 
   function mostrar(fen, jugada = null) {
+    const previo = pintado;
     ch.load(fen);
     ultima = jugada;
     origen = null; destinos.clear();
     pista = null;
     dibujo = null;
+    // jugar() ya pinto esta misma posicion un momento antes, en este turno.
+    // Hay que repetir el deslizamiento: si no, este mostrar() lo borra antes
+    // de que el navegador llegue a pintarlo.
+    const mismo = recienJugado && jugada?.from && claveFen(fen) === claveFen(previo);
+    animarAhora = mismo || encaja(previo, fen, jugada);
     pintar();
+    finAnimacion();
   }
 
   /* Flechas y casillas marcadas, las de `[%cal]` y `[%csl]` de un PGN. Como la
@@ -72,6 +85,9 @@ export function crearTablero(contenedor, { Chess, alJugar = null, alIlegal = nul
   function pintar() {
     const tabla = vista ? tablaDeFen(vista) : ch.board();
     const ciego = !!vista;
+    // A ciegas no se desliza nada: la pieza que se mueve es justo lo que el
+    // ejercicio pide recordar, y un viaje por el tablero lo delataria.
+    const llegadas = animarAhora && !ciego ? llegadasDe(ultima, girado) : null;
     const filas = girado ? [...tabla].reverse() : tabla;
     let html = '';
     for (let f = 0; f < 8; f++) {
@@ -101,10 +117,12 @@ export function crearTablero(contenedor, { Chess, alJugar = null, alIlegal = nul
         const coord = (c === 0 ? `<i class="coord-f">${fila}</i>` : '') +
                       (f === 7 ? `<i class="coord-c">${letra}</i>` : '');
         html += `<div class="${clases.join(' ')}" data-sq="${casilla}">` +
-                (p ? svgPieza(p.color, p.type) : '') + marca + aro + coord + '</div>';
+                (p ? svgPieza(p.color, p.type, llegadas?.get(casilla) || null) : '') +
+                marca + aro + coord + '</div>';
       }
     }
     contenedor.innerHTML = html + svgFlechas(dibujo?.flechas, girado);
+    pintado = vista || ch.fen();
   }
 
   /* --- Entrada de jugadas -------------------------------------------------- */
@@ -149,8 +167,19 @@ export function crearTablero(contenedor, { Chess, alJugar = null, alIlegal = nul
     origen = null; destinos.clear();
     pista = null;
     ultima = hecha;
+    // Siempre hacia adelante: la pieza sale de la posicion que se estaba viendo.
+    recienJugado = true;
+    animarAhora = !!(hecha?.from && hecha?.to);
     pintar();
     alJugar(hecha, ch.fen());
+    recienJugado = false;
+    finAnimacion();
+  }
+
+  /* El deslizamiento solo vale para el repintado de la jugada. Un toque
+     posterior —elegir pieza, girar— vuelve a pintar y no debe repetirlo. */
+  function finAnimacion() {
+    queueMicrotask(() => { animarAhora = false; });
   }
 
   return {
@@ -162,6 +191,59 @@ export function crearTablero(contenedor, { Chess, alJugar = null, alIlegal = nul
       return m ? { from: m.from, to: m.to } : null;
     },
   };
+}
+
+/* Los cuatro primeros campos del FEN identifican la posicion que se ve.
+   El contador de jugadas no mueve ninguna pieza y a veces no coincide. */
+function claveFen(fen) {
+  return String(fen || '').split(' ').slice(0, 4).join(' ');
+}
+
+/* True solo si `jugada` es el paso de `previo` a `fen`. Retroceder, saltar
+   en la linea o reabrir una posicion resalta la ultima jugada pero no la
+   vuelve a deslizar: seria mover hacia adelante al ir hacia atras. */
+function encaja(previo, fen, jugada) {
+  if (!previo || !jugada?.from || !jugada?.to || !jugada.before) return false;
+  if (claveFen(jugada.before) !== claveFen(previo)) return false;
+  if (jugada.after && claveFen(jugada.after) !== claveFen(fen)) return false;
+  return true;
+}
+
+/* Casilla de destino -> desplazamiento en porcentaje de casilla, ya con el
+   tablero girado. El rey de un enroque trae la torre consigo. */
+function llegadasDe(jugada, girado) {
+  const mapa = new Map();
+  if (!jugada?.from || !jugada?.to) return mapa;
+  const poner = (from, to) => {
+    const d = desplazamiento(from, to, girado);
+    if (d) mapa.set(to, d);
+  };
+  poner(jugada.from, jugada.to);
+  const torre = torreEnroque(jugada);
+  if (torre) poner(torre.from, torre.to);
+  return mapa;
+}
+
+function desplazamiento(from, to, girado) {
+  if (!from || !to || from.length < 2 || to.length < 2) return null;
+  const df = to.charCodeAt(0) - from.charCodeAt(0);
+  const dr = +to[1] - +from[1];
+  if ((!df && !dr) || Math.abs(df) > 7 || Math.abs(dr) > 7) return null;
+  const signo = girado ? -1 : 1;
+  // +y de pantalla es hacia abajo. Sin girar, subir de fila es hacia arriba.
+  return { x: -signo * df * 100, y: signo * dr * 100 };
+}
+
+function torreEnroque(j) {
+  const flags = String(j.flags || '');
+  const corto = flags.includes('k');
+  const largo = flags.includes('q');
+  const rey = j.piece === 'k' && j.from?.[1] === j.to?.[1]
+    && Math.abs(j.to.charCodeAt(0) - j.from.charCodeAt(0)) === 2;
+  if (!corto && !largo && !rey) return null;
+  const fila = j.from[1];
+  const haciaH = corto || (!largo && j.to.charCodeAt(0) > j.from.charCodeAt(0));
+  return haciaH ? { from: 'h' + fila, to: 'f' + fila } : { from: 'a' + fila, to: 'd' + fila };
 }
 
 /* La colocacion de un FEN en la misma forma que `ch.board()` —filas de la 8

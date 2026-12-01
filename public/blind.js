@@ -29,7 +29,7 @@
         basta con ver la jugada, hay que llevar la posicion en la cabeza.
    =========================================================================== */
 
-import { $, api, escapar } from './comun.js';
+import { $, api, escapar, pulsarResultado } from './comun.js';
 import { crearTablero } from './tablero.js';
 import { desbloquearAudio, hablar, sanAVoz, lineaAVoz, vozAJugada, vozAOrden, describirPosicion } from './voz.js';
 import { crearManosLibres, hayVoz } from './manoslibres.js';
@@ -182,6 +182,7 @@ function decir(html, clase = '') {
   const e = $('#bl-mensaje');
   e.className = 'ent-mensaje ' + clase;
   e.innerHTML = html;
+  pulsarResultado(e, clase);
 }
 const vozOn = () => !!(ml?.activa && s);
 
