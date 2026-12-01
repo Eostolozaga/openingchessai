@@ -52,10 +52,14 @@ export function insertarPiezas() {
 
 const NOMBRES = { p: 'peón', n: 'caballo', b: 'alfil', r: 'torre', q: 'dama', k: 'rey' };
 
-/** Marca de una pieza: `color` es 'w' o 'b', `tipo` la letra de chess.js. */
-export function svgPieza(color, tipo) {
+/** Marca de una pieza: `color` es 'w' o 'b', `tipo` la letra de chess.js.
+ *  `llega` ({x, y} en porcentaje de la casilla) desliza la pieza desde la
+ *  casilla anterior. Es solo pintura: el DOM se sigue reconstruyendo. */
+export function svgPieza(color, tipo, llega = null) {
   const c = color === 'w' ? 'w' : 'b';
-  return `<svg class="pieza ${c === 'w' ? 'blanca' : 'negra'}" viewBox="0 0 45 45" ` +
+  const cls = llega ? 'pieza llega' : 'pieza';
+  const estilo = llega ? ` style="--dx:${llega.x};--dy:${llega.y}"` : '';
+  return `<svg class="${cls} ${c === 'w' ? 'blanca' : 'negra'}"${estilo} viewBox="0 0 45 45" ` +
          `role="img" aria-label="${c === 'w' ? 'blancas' : 'negras'}, ${NOMBRES[tipo]}">` +
          `<use href="#pz-${c}${tipo}"/></svg>`;
 }

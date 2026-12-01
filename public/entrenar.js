@@ -31,7 +31,7 @@
    contaria para nada.
    =========================================================================== */
 
-import { $, api, escapar } from './comun.js';
+import { $, api, escapar, pulsarResultado } from './comun.js';
 /* El entrenador NO usa `fuentesDelRepertorio`, y es una decision:
    - Entrena TODOS tus cursos, esten o no marcados en el repertorio. Marcar un
      curso sirve para la sugerencia diaria y los cruces; para entrenarlo basta
@@ -191,6 +191,7 @@ const decir = (texto, clase = '') => {
   const e = $('#ent-mensaje');
   e.className = 'ent-mensaje ' + clase;
   e.innerHTML = texto;
+  pulsarResultado(e, clase);
 };
 
 function marcador() {
@@ -265,7 +266,9 @@ function seguir() {
     // es lo que va de memoria.
     const solo = meToca && vozOn() && ses.ciega.corte === null;
     if (meToca && !solo) {
-      pintarTablero();
+      // La respuesta del rival acaba de entrar en ses.ch. Sin la jugada,
+      // mostrar() no sabe de donde sale la pieza y aparece ya puesta.
+      pintarTablero(ses.ch.history({ verbose: true }).at(-1) || null);
       if (aCiegas()) decirCiega(delRival);
       else decir(`Te toca con ${ses.fuente.color === 'white' ? 'blancas' : 'negras'}. ` +
             `<span class="apunte">${ses.linea.length ? '' : 'desde el principio'}</span>`);
@@ -349,7 +352,8 @@ function finDeLinea() {
     ses.pendienteDe = 'ronda';
     return;
   }
-  pintarTablero();
+  // Si cierra el rival, esa es la ultima jugada y tiene que verse llegar.
+  pintarTablero(ses.ch.history({ verbose: true }).at(-1) || null);
   decir('Línea completa. <span class="apunte">Empieza otra</span>', 'bien');
   responder();
   $('#ent-siguiente').textContent = 'Otra línea';

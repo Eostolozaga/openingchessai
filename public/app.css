@@ -91,6 +91,15 @@
   --r-s: 10px;
   --nav: 62px;   /* alto de la barra inferior */
 
+  /* Movimiento. Una sola curva y tres duraciones, para que un panel, un
+     boton y una pieza no vayan cada uno a su ritmo. */
+  --ease-out: cubic-bezier(.22, .9, .3, 1);
+  --t-fast: 140ms;
+  --t: 220ms;
+  --t-pieza: 180ms;
+  --foco: 0 0 0 3px color-mix(in srgb, var(--azul) 55%, transparent);
+  --elev: 0 1px 2px rgba(0, 0, 0, .28);
+
   color-scheme: dark;
 }
 
@@ -108,9 +117,13 @@ body {
   position: relative;
   color: var(--paper);
   font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
   /* Evita el rebote de la pagina entera al llegar al final de una lista:
      en una PWA a pantalla completa ese rebote delata que es una web. */
-  overscroll-behavior-y: contain;
+  overscroll-behavior: contain;
+  /* `clip` y no `hidden`: hidden convierte el body en contenedor de scroll y
+     rompe los tableros pegajosos. clip corta el desborde horizontal sin eso. */
+  overflow-x: clip;
 }
 
 /* El fondo de la app. Va detras de todo (`z-index: -1`) y no recibe toques.
@@ -226,8 +239,11 @@ button, .btn, .nav-item { min-height: 44px; }
   border: 0; border-radius: var(--r);
   background: var(--ink3); color: var(--paper);
   font-weight: 600; cursor: pointer; text-decoration: none;
-  transition: background .15s, opacity .15s;
+  transition: background var(--t-fast) var(--ease-out),
+              opacity var(--t-fast) var(--ease-out),
+              transform var(--t-fast) var(--ease-out);
 }
+.btn:active:not(:disabled) { transform: scale(.985); }
 .btn:active { background: var(--line); }
 .btn:disabled { opacity: .5; cursor: default; }
 .btn-primario { background: var(--paper); color: var(--ink); }
@@ -250,7 +266,8 @@ button, .btn, .nav-item { min-height: 44px; }
   background: var(--ink2); border: 1px solid var(--line); border-radius: var(--r-s);
   outline: none;
 }
-.campo input:focus, .campo select:focus { border-color: var(--sqdark); }
+.campo input:focus, .campo select:focus { border-color: var(--azul); }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--azul); }
 
 /* El boton nativo del input de fichero viene con los colores del sistema y
    canta muchisimo sobre fondo oscuro. Es lo unico del formulario que no se
@@ -378,9 +395,11 @@ nav.pestanas {
   gap: 3px; padding: 8px 2px;
   background: none; border: 0; cursor: pointer;
   color: var(--muted); font-size: 10px; letter-spacing: 0;
+  position: relative;
   /* Solo color: nunca animar layout, que es lo que tira los fps. */
-  transition: color .15s;
+  transition: color var(--t-fast) var(--ease-out), background-color var(--t-fast) var(--ease-out);
 }
+.nav-item:active { background: var(--ink3); }
 .nav-item svg { width: 21px; height: 21px; stroke-width: 1.9; }
 /* Con seis pestañas, la etiqueta mas larga («Repertorio») roza el borde en las
    pantallas estrechas. Un punto menos de letra y algo menos de espaciado lo
@@ -405,19 +424,28 @@ nav.pestanas {
 /* Respeta a quien pide menos movimiento. No es adorno: para algunas personas
    la animacion continua produce mareo real. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .pieza.llega { animation: none !important; }
 }
 
 /* ===========================================================================
    BOTONES DE ICONO Y FILAS PULSABLES
    =========================================================================== */
 .icono {
-  width: 40px; height: 40px; flex: none;
+  width: 44px; height: 44px; flex: none;
   display: grid; place-items: center;
-  background: none; border: 1px solid var(--line); border-radius: 10px;
+  background: none; border: 1px solid var(--line); border-radius: 12px;
   color: var(--muted); cursor: pointer;
+  transition: background-color var(--t-fast) var(--ease-out),
+              color var(--t-fast) var(--ease-out),
+              transform var(--t-fast) var(--ease-out);
 }
-.icono:active { background: var(--ink3); color: var(--paper); }
+.icono:active { background: var(--ink3); color: var(--paper); transform: scale(.96); }
 .icono svg { width: 19px; height: 19px; }
 
 /* La fila entera del curso es pulsable, pero el boton de borrar queda fuera:
@@ -545,7 +573,9 @@ nav.pestanas {
   background: var(--ink2); border: 1px solid var(--line); border-radius: var(--r-s);
   color: var(--paper); cursor: pointer;
 }
-.controles button:active { background: var(--ink3); }
+.controles button { transition: background-color var(--t-fast) var(--ease-out),
+                                 transform var(--t-fast) var(--ease-out); }
+.controles button:active:not(:disabled) { background: var(--ink3); transform: scale(.96); }
 .controles button:disabled { opacity: .32; cursor: default; }
 .controles svg { width: 21px; height: 21px; }
 
@@ -564,6 +594,7 @@ nav.pestanas {
   display: flex; align-items: center; gap: 3px;
   margin: 12px 0 0; padding: 10px 14px;
   overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-behavior: smooth; scroll-padding-inline: 16px;
   border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
   scrollbar-width: none;
 }
@@ -572,7 +603,7 @@ nav.pestanas {
 .jug-vacio { color: var(--muted); font-size: 14px; }
 .jug {
   flex: none; min-height: 0;
-  padding: 5px 8px; border: 0; border-radius: 7px;
+  padding: 8px 10px; border: 0; border-radius: 7px;
   background: none; color: var(--paper);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px;
   cursor: pointer; white-space: nowrap;
@@ -596,7 +627,10 @@ nav.pestanas {
   background: var(--ink2); border: 1px solid var(--line); border-radius: var(--r-s);
   color: var(--paper); cursor: pointer; text-align: left;
 }
-.cont:active { background: var(--ink3); }
+.cont { transition: background-color var(--t-fast) var(--ease-out),
+               border-color var(--t-fast) var(--ease-out),
+               transform var(--t-fast) var(--ease-out); }
+.cont:active { background: var(--ink3); transform: scale(.985); }
 /* La continuacion por la que va la linea actual va marcada: al retroceder,
    deja claro cual de las opciones es la que estabas mirando. */
 .cont.en-linea { border-color: var(--brass); }
@@ -1033,6 +1067,7 @@ nav.pestanas {
     --velo:       rgba(15,23,42,.5);
     --marca:      rgba(20,26,22,.34);
     --sombra-pieza: rgba(0,0,0,.22);
+    --elev: 0 1px 2px rgba(15, 23, 42, .06);
 
     color-scheme: light;
   }
@@ -1067,6 +1102,7 @@ nav.pestanas {
   --velo:       rgba(15,23,42,.5);
   --marca:      rgba(20,26,22,.34);
   --sombra-pieza: rgba(0,0,0,.22);
+  --elev: 0 1px 2px rgba(15, 23, 42, .06);
 
   color-scheme: light;
 }
@@ -1081,8 +1117,24 @@ nav.pestanas {
 /* Las tarjetas necesitan un borde algo mas visible sobre papel: sin sombra, un
    blanco sobre casi blanco se pierde. */
 :root[data-tema="claro"] .tarjeta,
-:root[data-tema="claro"] .item {
-  box-shadow: 0 1px 2px rgba(15,23,42,.06);
+:root[data-tema="claro"] .item,
+:root[data-tema="claro"] .cifra,
+:root[data-tema="claro"] .archivo,
+:root[data-tema="claro"] .ficha,
+:root[data-tema="claro"] header.barra,
+:root[data-tema="claro"] nav.pestanas {
+  box-shadow: var(--elev);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-tema="oscuro"]) .tarjeta,
+  :root:not([data-tema="oscuro"]) .item,
+  :root:not([data-tema="oscuro"]) .cifra,
+  :root:not([data-tema="oscuro"]) .archivo,
+  :root:not([data-tema="oscuro"]) .ficha,
+  :root:not([data-tema="oscuro"]) header.barra,
+  :root:not([data-tema="oscuro"]) nav.pestanas {
+    box-shadow: var(--elev);
+  }
 }
 
 /* ===========================================================================
@@ -1717,3 +1769,121 @@ body:has(#app.oculto) .instalar { bottom: calc(10px + env(safe-area-inset-bottom
 .guia-voz dl { margin: 8px 0 2px; display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px; }
 .guia-voz dt { font-weight: 600; }
 .guia-voz dd { margin: 0; color: var(--muted); line-height: 1.5; }
+
+/* ===========================================================================
+   FLUIDEZ
+   Foco, llegada de pantallas, deslizamiento de piezas y el pulso de acierto
+   o fallo. Nada de esto cambia que jugada es legal ni que se guarda: si la
+   animacion no corre, la pantalla queda en el estado de siempre.
+   =========================================================================== */
+
+/* El anillo solo con teclado. Un toque no debe dibujar un recuadro. */
+:focus-visible {
+  outline: 2px solid var(--azul);
+  outline-offset: 2px;
+}
+:focus:not(:focus-visible) { outline: none; }
+
+/* Pestaña activa: una marca arriba, que es donde cae el pulgar al mirar. */
+.nav-item[aria-selected="true"]::before {
+  content: "";
+  position: absolute; top: 0; left: 18%; right: 18%;
+  height: 3px; border-radius: 0 0 3px 3px;
+  background: var(--azul);
+}
+
+/* Hover solo con puntero fino. En un movil el :hover se queda pegado
+   despues del toque y la fila parece seleccionada sin estarlo. */
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover:not(:disabled) { filter: brightness(1.06); }
+  .btn-primario:hover:not(:disabled) { filter: brightness(.96); }
+  .icono:hover { color: var(--paper); border-color: var(--azul); }
+  .nav-item:hover { color: var(--paper); }
+  .cont:hover, .jug:hover:not(.actual), .asis-chip:hover, .asis-r:hover { background: var(--ink3); }
+  .item:has(.item-abrir:hover) { border-color: color-mix(in srgb, var(--azul) 55%, var(--line)); }
+}
+
+/* Entrada de una pestaña. Sin `forwards`: un transform que se queda puesto
+   convierte el panel en contenedor y el tablero deja de pegarse al hacer
+   scroll. Al terminar, la propiedad vuelve a none. */
+.panel:not(.oculto) { animation: panel-entra var(--t) var(--ease-out); }
+@keyframes panel-entra {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+#visor:not(.oculto), #pos:not(.oculto), #ent:not(.oculto), #bl:not(.oculto),
+#libro:not(.oculto), #exp:not(.oculto), #an-repaso:not(.oculto), #lin:not(.oculto),
+#editor:not(.oculto), #admin:not(.oculto) {
+  animation: capa-entra var(--t) var(--ease-out);
+}
+@keyframes capa-entra {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* La pieza nace en la casilla de destino y entra desde la de origen.
+   El porcentaje es del propio SVG, que ocupa la casilla entera: 100 es
+   una casilla. La casilla deja de recortar solo mientras viaja. */
+.casilla:has(> .pieza.llega) { overflow: visible; z-index: 4; }
+/* Por encima de las coordenadas (z-index 4): si no, la letra de la casilla
+   tapa la pieza mientras cruza su propia esquina. */
+.pieza.llega { z-index: 5; animation: llega var(--t-pieza) var(--ease-out); }
+@keyframes llega {
+  from { transform: translate(calc(var(--dx) * 1%), calc(var(--dy) * 1%)); }
+}
+
+/* Acierto y fallo. El mensaje y un filo en el tablero, el mismo color en
+   los dos sitios, para que no haya que buscar donde se ha contestado. */
+.ent-mensaje.pulso.bien { animation: pulso-ok 460ms var(--ease-out); }
+.ent-mensaje.pulso.mal  { animation: pulso-mal 420ms var(--ease-out); }
+@keyframes pulso-ok {
+  0%   { transform: scale(.985); }
+  40%  { transform: scale(1); }
+  100% { transform: none; }
+}
+@keyframes pulso-mal {
+  0%, 100% { transform: translateX(0); }
+  25%      { transform: translateX(-3px); }
+  50%      { transform: translateX(3px); }
+  75%      { transform: translateX(-2px); }
+}
+.tablero.eco-ok::before,
+.tablero.eco-mal::before {
+  content: "";
+  position: absolute; inset: 0; z-index: 6; pointer-events: none;
+  animation: marco-eco 560ms var(--ease-out) forwards;
+}
+.tablero.eco-ok::before  { box-shadow: inset 0 0 0 4px color-mix(in srgb, var(--ok-texto) 80%, transparent); }
+.tablero.eco-mal::before { box-shadow: inset 0 0 0 4px color-mix(in srgb, var(--mal-texto) 80%, transparent); }
+@keyframes marco-eco { from { opacity: 1; } to { opacity: 0; } }
+
+/* Arranque. El logo ya esta en la pagina de acceso: aqui evita el salto
+   de un circulo solo en medio de la pantalla. */
+.cargando {
+  min-height: 100dvh;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 18px;
+  padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+}
+.cargando .girando { width: 22px; height: 22px; }
+
+/* En una pantalla ancha la app sigue siendo la de un movil: una columna,
+   no un tablero estirado de borde a borde. Sin transform: la entrada de
+   las pantallas ya usa transform, y las dos a la vez se pisan. */
+@media (min-width: 840px) {
+  :root { --marco: 560px; }
+  #app { max-width: var(--marco); margin-inline: auto; }
+  nav.pestanas,
+  #visor, #pos, #ent, #bl, #libro, #exp, #an-repaso, #lin, #editor, #admin,
+  .promocion {
+    left: max(0px, calc(50% - var(--marco) / 2));
+    right: max(0px, calc(50% - var(--marco) / 2));
+  }
+  #burbuja { right: calc(max(0px, 50% - var(--marco) / 2) + 14px); }
+  .instalar {
+    left: max(10px, calc(50% - var(--marco) / 2 + 10px));
+    right: max(10px, calc(50% - var(--marco) / 2 + 10px));
+    margin-inline: 0;
+  }
+  #asis-hoja { width: min(var(--marco), 100%); margin-inline: auto; }
+}

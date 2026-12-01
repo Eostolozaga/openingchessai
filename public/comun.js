@@ -5,6 +5,23 @@
 export const $  = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
+/** Pulso visual de acierto o fallo. No cambia el texto ni el resultado:
+ *  solo reinicia la animacion, tambien cuando el aviso anterior era del
+ *  mismo tipo. `nodo` es el mensaje; el tablero de su pantalla, si lo hay,
+ *  recibe el mismo pulso. */
+export function pulsarResultado(nodo, clase) {
+  if (!nodo) return;
+  nodo.classList.remove('pulso');
+  const tab = nodo.closest('section')?.querySelector('.tablero');
+  if (tab) tab.classList.remove('eco-ok', 'eco-mal');
+  if (clase !== 'bien' && clase !== 'mal') return;
+  void nodo.offsetWidth;
+  nodo.classList.add('pulso');
+  if (!tab) return;
+  void tab.offsetWidth;
+  tab.classList.add(clase === 'bien' ? 'eco-ok' : 'eco-mal');
+}
+
 /**
  * Envoltorio unico de fetch.
  *

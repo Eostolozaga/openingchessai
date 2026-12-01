@@ -59,7 +59,7 @@
    cruces hasta que el usuario abriera cada curso grande a mano.
    =========================================================================== */
 
-import { $, api, escapar } from './comun.js';
+import { $, api, escapar, pulsarResultado } from './comun.js';
 import { leerArbol, guardarArbol, leerVario, guardarVario } from './almacen.js';
 import { crearTablero } from './tablero.js';
 import { fuentesDeCursos, listaCursos, cursosSinArbol, AUTO_MAX } from './mapacursos.js';
@@ -760,7 +760,10 @@ function empezarLinea() {
     let m = null;
     try { m = ch.move(curso.T.san[camino[j]]); } catch { m = null; }
     if (!m) { camino = camino.slice(0, j); break; }
-    movs.push({ from: m.from, to: m.to }); fens.push(ch.fen());
+    // La jugada entera, no solo origen y destino: el repintado de la sesion
+    // es el que se ve, y sin before/after/flags la pieza no se desliza y la
+    // torre del enroque no viaja.
+    movs.push(m); fens.push(ch.fen());
   }
   Object.assign(S, {
     l, camino, fens, movs,
@@ -931,6 +934,7 @@ const decir = (html, clase = '') => {
   const e = $('#lin-mensaje');
   e.className = 'ent-mensaje ' + clase;
   e.innerHTML = html;
+  pulsarResultado(e, clase);
 };
 
 function pintarSesion(sinMensaje = false) {

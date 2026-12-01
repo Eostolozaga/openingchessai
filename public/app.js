@@ -826,7 +826,7 @@ const CLAVE_TEMA = 'tema';
 /** El color de la barra del sistema tiene que ir a juego con el fondo. */
 function temaColor() {
   const c = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim();
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', c || '#0E1618');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', c || '#0A0E1A');
 }
 
 export function aplicarTema() {
